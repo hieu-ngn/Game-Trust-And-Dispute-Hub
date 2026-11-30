@@ -1,0 +1,347 @@
+openapi: 3.0.3
+info:
+  title: Game Trust & Dispute Hub — Integration & Core API Specification
+  version: 1.0.0
+  description: |
+    Đặc tả Hợp đồng Giao diện Tích hợp (API Contract) cho hệ thống **Game Trust & Dispute Hub** tại VinaPlay Studio.
+    Bao gồm 4 nhóm API cốt lõi:
+    1. **Google Play Review Refund API Connector**: Chia sẻ trạng thái giao hàng (`deliveryStatus`) và tiêu thụ vật phẩm (`consumptionState`) cho đơn hàng sau 03/08/2026 (`BR-REF-03`).
+    2. **Acquirer & Payment Dispute Webhook**: Nhận sự kiện gian lận `TC40` và tranh chấp `TC15` để tự động gom bằng chứng kháng cáo và tính tỷ lệ **Visa VAMP (< 1,5%)** (`BR-REF-05`, `BR-SLA-03`).
+    3. **Game Server Telemetry & Control API**: Khóa tạm túi đồ (`Inventory Lock`), thu hồi vật phẩm nguyên tử (`Atomic Rollback`) và tạm khóa giao dịch lừa đảo 24h (`Auto-Quarantine`) (`BR-REF-01`, `BR-REF-04`, `BR-SCM-01`).
+    4. **Compliance & Just-in-Time PII Unmasking API**: Giải mã dữ liệu cá nhân trong 30 giây có ghi vết **Immutable Audit Log** theo Luật BVDLCN 91/2025/QH15 & Nghị định 356/2025/NĐ-CP (`BR-CMP-03`).
+
+servers:
+  - url: https://trust-hub.vinaplay.vn/api/v1
+    description: Production Hub API Gateway (TLS 1.3)
+
+tags:
+  - name: 1. Intake & Cases
+    description: Cổng tiếp nhận yêu cầu & xác thực OTP Người giám hộ (< 16 tuổi theo NĐ 147/2024)
+  - name: 2. Google Play & Chargeback Integration
+    description: Tích hợp Google Play Review Refund API (08/2026) & Webhook Visa VAMP
+  - name: 3. Game Server Control
+    description: Khóa túi đồ, Rollback vật phẩm & Auto-Quarantine cụm lừa đảo
+  - name: 4. Compliance & Audit Log
+    description: Giải mã PII có kiểm soát & Nhật ký kiểm toán chuỗi băm SHA-256
+
+paths:
+  /cases:
+    post:
+      tags:
+        - 1. Intake & Cases
+      summary: Tạo ca khiếu nại mới (Hoàn tiền, Khôi phục tài khoản, Báo cáo lừa đảo)
+      description: |
+        Tự động kiểm tra định dạng mã đơn (`BR-INT-01`), gộp ca trùng trong 72h (`BR-INT-02`),
+        kiểm tra tuổi `< 16` từ hồ sơ KYC Nghị định 147 để kích hoạt OTP Giám hộ (`BR-REC-03`),
+        và lọc bỏ chuỗi 16 số thẻ PAN theo chuẩn PCI DSS v4.0.1 (`BR-CMP-04`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCaseRequest'
+      responses:
+        '201':
+          description: Khởi tạo ca thành công và kích hoạt Auto-Evidence Collector (< 3s)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseResponse'
+        '400':
+          description: Mã giao dịch không hợp lệ hoặc thiếu đồng thuận Luật BVDLCN 91/2025
+        '429':
+          description: Vi phạm giới hạn tần suất > 5 yêu cầu/giờ (BR-INT-03)
+
+  /integrations/google-play/orders/{orderId}:reviewRefund:
+    post:
+      tags:
+        - 2. Google Play & Chargeback Integration
+      summary: Đồng bộ dữ liệu tiêu thụ vật phẩm sang Google Play Review Refund API
+      description: |
+        Gửi bằng chứng trạng thái giao hàng (`DELIVERED`) và tỷ lệ tiêu thụ vật phẩm (`consumptionRatio`)
+        cho Google Play đối với các đơn hàng đặt sau ngày **03/08/2026** nhằm ngăn chặn hoàn tiền gian lận (Friendly Fraud).
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^GPA\.\d{4}-\d{4}-\d{4}-\d{5}(\.\.\d+)?$'
+            example: GPA.3399-1122-3344-55667
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GooglePlayReviewRefundPayload'
+      responses:
+        '200':
+          description: Đồng bộ thành công trạng thái tiêu thụ vật phẩm sang Google Play
+
+  /webhooks/payment-disputes:
+    post:
+      tags:
+        - 2. Google Play & Chargeback Integration
+      summary: Webhook nhận thông báo Chargeback (TC15) & Cảnh báo gian lận thẻ (TC40)
+      description: |
+        Bắt buộc xác thực chữ ký `X-Webhook-Signature (HMAC-SHA256)` (`NFR-12`).
+        Tự động cập nhật chỉ số **Visa VAMP Ratio** và đóng gói **Representment Evidence Pack**.
+      parameters:
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeWebhookPayload'
+      responses:
+        '202':
+          description: Đã ghi nhận sự kiện tranh chấp và kích hoạt luồng gom bằng chứng kháng cáo
+
+  /game-server/inventory/inspect-and-lock:
+    post:
+      tags:
+        - 3. Game Server Control
+      summary: Kiểm tra trạng thái tiêu thụ & Khóa tạm thời số dư vật phẩm (Real-time Inventory Lock)
+      description: Thực thi quy tắc `BR-REF-01` để chống người chơi tiêu hết Kim cương trong lúc chờ duyệt hoàn tiền.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [playerId, transactionId, lockForRefund]
+              properties:
+                playerId:
+                  type: string
+                  example: PLY-1002
+                transactionId:
+                  type: string
+                  example: GPA.3312-4455-6677-88990
+                lockForRefund:
+                  type: boolean
+                  example: true
+      responses:
+        '200':
+          description: Trả về snapshot tiêu thụ và trạng thái khóa túi đồ
+
+  /game-server/sanctions/quarantine-and-clawback:
+    post:
+      tags:
+        - 3. Game Server Control
+      summary: Tạm khóa giao dịch 24h (< 10s) hoặc Khóa cụm tài khoản lừa đảo & Thu hồi vật phẩm
+      description: Thực thi quy tắc `BR-SCM-01` (Auto-Quarantine 24h) và `BR-SCM-03` (Cluster Ban & Asset Restoration).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClusterSanctionRequest'
+      responses:
+        '200':
+          description: Đã đóng băng/khóa cụm tài khoản và thu hồi vật phẩm thành công
+
+  /compliance/pii/unmask:
+    post:
+      tags:
+        - 4. Compliance & Audit Log
+      summary: Giải mã tạm thời dữ liệu cá nhân nhạy cảm trong 30 giây (Just-in-Time Unmasking)
+      description: |
+        Chỉ cho phép các vai trò `ROLE_CS_LEAD`, `ROLE_TRUST_SAFETY`, `ROLE_COMPLIANCE_DPO` gọi (`BR-CMP-03`).
+        Ghi đồng bộ vào bảng `audit_logs` kèm chuỗi băm `record_hash` trước khi trả về dữ liệu rõ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnmaskPiiRequest'
+      responses:
+        '200':
+          description: Trả về dữ liệu PII gốc có thời hạn hiển thị 30 giây kèm mã bản ghi Audit Log
+        '403':
+          description: Vai trò không đủ thẩm quyền giải mã PII theo Luật BVDLCN 91/2025
+
+components:
+  schemas:
+    CreateCaseRequest:
+      type: object
+      required:
+        - playerId
+        - caseType
+        - description
+        - personalDataConsent
+      properties:
+        playerId:
+          type: string
+          example: PLY-1001
+        caseType:
+          type: string
+          enum: [REFUND, ACCOUNT_RECOVERY, SCAM_REPORT]
+        transactionId:
+          type: string
+          description: Bắt buộc nếu caseType = REFUND
+          example: GPA.3381-9920-1142-88301
+        suspectPlayerId:
+          type: string
+          description: Tài khoản bị tố cáo (nếu caseType = SCAM_REPORT)
+          example: PLY-9991
+        claimedOriginalPhone:
+          type: string
+          description: SĐT định danh gốc NĐ 147 người chơi khai khi xin khôi phục tài khoản
+        description:
+          type: string
+          description: Hệ thống sẽ tự động lọc bỏ chuỗi 16 số thẻ PAN (PCI DSS v4.0.1)
+        personalDataConsent:
+          type: boolean
+          description: Bắt buộc = true theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP
+
+    CaseResponse:
+      type: object
+      properties:
+        caseId:
+          type: string
+          example: CASE-2026-0001
+        status:
+          type: string
+          enum: [NEW, AWAITING_GUARDIAN_OTP, COLLECTING_EVIDENCE, QUARANTINED_24H, QUEUED_FOR_REVIEW, RESOLVED_APPROVED, REJECTED]
+        guardianOtpRequired:
+          type: boolean
+          description: True nếu tài khoản thuộc nhóm < 16 tuổi theo Nghị định 147/2024
+        slaDueAt:
+          type: string
+          format: date-time
+        ruleDecision:
+          type: string
+          example: AUTO_APPROVE_WITH_ROLLBACK
+
+    GooglePlayReviewRefundPayload:
+      type: object
+      required:
+        - orderId
+        - deliveryStatus
+        - consumptionState
+        - consumptionRatio
+        - refundRecommendation
+      properties:
+        orderId:
+          type: string
+          example: GPA.3399-1122-3344-55667
+        deliveryStatus:
+          type: string
+          enum: [DELIVERED, PENDING, FAILED]
+        consumptionState:
+          type: string
+          enum: [UNCONSUMED, PARTIALLY_CONSUMED, FULLY_CONSUMED]
+        consumptionRatio:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          example: 1.0
+        deliveredAt:
+          type: string
+          format: date-time
+        firstConsumedAt:
+          type: string
+          format: date-time
+        accountAgeDays:
+          type: integer
+          example: 185
+        priorRefundCount90d:
+          type: integer
+          example: 0
+        refundRecommendation:
+          type: string
+          enum: [APPROVE_REFUND, REJECT_REFUND, MANUAL_REVIEW]
+
+    DisputeWebhookPayload:
+      type: object
+      required:
+        - externalDisputeId
+        - eventType
+        - transactionId
+        - paymentChannel
+        - amountVnd
+        - responseDeadlineAt
+      properties:
+        externalDisputeId:
+          type: string
+          example: VISA-TC15-20261126-009
+        eventType:
+          type: string
+          enum: [TC15_CHARGEBACK_OPENED, TC40_FRAUD_REPORT, GOOGLE_PLAY_DISPUTE_OPENED, DISPUTE_WON, DISPUTE_LOST]
+        transactionId:
+          type: string
+          example: VPAY-20261120-88219A
+        paymentChannel:
+          type: string
+          enum: [GOOGLE_PLAY, APP_STORE, VISA_WEBSHOP, MASTERCARD_WEBSHOP]
+        maskedPan:
+          type: string
+          description: Chỉ 4 số đầu và 4 số cuối theo PCI DSS v4.0.1
+          example: 4111-XXXX-XXXX-4242
+        amountVnd:
+          type: integer
+          example: 2000000
+        chargebackFeeVnd:
+          type: integer
+          example: 375000
+        responseDeadlineAt:
+          type: string
+          format: date-time
+
+    ClusterSanctionRequest:
+      type: object
+      required:
+        - caseId
+        - actionType
+        - targetPlayerIds
+      properties:
+        caseId:
+          type: string
+          example: CASE-2026-0019
+        actionType:
+          type: string
+          enum: [AUTO_QUARANTINE_24H, CLUSTER_PERMANENT_BAN, ASSET_CLAWBACK_AND_RESTORE]
+        targetPlayerIds:
+          type: array
+          items:
+            type: string
+          example: ["PLY-9991", "PLY-9992", "PLY-9993", "PLY-9999"]
+        restoreToVictimPlayerId:
+          type: string
+          example: PLY-1005
+        opsManagerDualApprovalToken:
+          type: string
+          description: Bắt buộc nếu giá trị vật phẩm hoàn trả > 5.000.000 VNĐ (BR-SCM-03)
+
+    UnmaskPiiRequest:
+      type: object
+      required:
+        - caseId
+        - targetPlayerId
+        - fieldsToUnmask
+        - reasonCode
+        - justificationNote
+      properties:
+        caseId:
+          type: string
+          example: CASE-2026-0012
+        targetPlayerId:
+          type: string
+          example: PLY-2005
+        fieldsToUnmask:
+          type: array
+          items:
+            type: string
+            enum: [FULL_NAME, PHONE_NUMBER, CCCD_NUMBER, GUARDIAN_PHONE]
+        reasonCode:
+          type: string
+          enum: [RMT_RECALL_INVESTIGATION, GUARDIAN_PHONE_CALL_VERIFY, LAW_ENFORCEMENT_REQUEST]
+        justificationNote:
+          type: string
+          example: Đối chất nghi vấn chủ cũ bán tài khoản rồi báo mất đòi lại (Rule RC3)

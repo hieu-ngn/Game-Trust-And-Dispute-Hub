@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Trust & Dispute Hub — Interactive BA Prototype (VinaPlay Studio)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    /* Top Navigation Bar */
+    header {
+      background: #020617;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px;
+    }
+    .brand-title h1 { font-size: 16px; font-weight: 700; }
+    .brand-title p { font-size: 11px; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--border); padding: 8px 16px;
+      border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--primary); color: white; border-color: var(--primary);
+    }
+    .role-switcher { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .role-switcher select {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px;
+    }
+    /* Main Containers */
+    main { flex: 1; padding: 20px 24px; max-width: 1600px; width: 100%; margin: 0 auto; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge-success { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #059669; }
+    .badge-warning { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid #d97706; }
+    .badge-danger { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #dc2626; }
+    .badge-info { background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid #2563eb; }
+    .badge-purple { background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid #7c3aed; }
+
+    /* Screen 1: Player Portal */
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+    .type-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .type-card {
+      background: rgba(15,23,42,0.7); border: 2px solid var(--border);
+      border-radius: 8px; padding: 12px; cursor: pointer; text-align: center;
+    }
+    .type-card.selected { border-color: var(--primary); background: rgba(59,130,246,0.15); }
+    .type-card h4 { font-size: 13px; margin-top: 6px; }
+    .type-card p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+    .form-control {
+      width: 100%; background: #0f172a; border: 1px solid var(--border);
+      color: var(--text); padding: 9px 12px; border-radius: 6px; font-size: 13px;
+    }
+    .btn {
+      background: var(--primary); color: white; border: none;
+      padding: 9px 16px; border-radius: 6px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .alert-box {
+      padding: 12px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 14px; line-height: 1.5;
+    }
+    .alert-warning { background: rgba(245,158,11,0.15); border: 1px solid #d97706; color: #fde68a; }
+    .alert-danger { background: rgba(239,68,68,0.15); border: 1px solid #dc2626; color: #fecaca; }
+    .alert-success { background: rgba(16,185,129,0.15); border: 1px solid #059669; color: #a7f3d0; }
+
+    /* Stepper */
+    .stepper { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .step-item {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 10px; border-radius: 8px; background: rgba(15,23,42,0.6);
+      border-left: 3px solid var(--border);
+    }
+    .step-item.done { border-left-color: var(--success); }
+    .step-item.current { border-left-color: var(--primary); background: rgba(59,130,246,0.12); }
+
+    /* Screen 2: 3-Pane Workspace */
+    .workspace-grid { display: grid; grid-template-columns: 330px 1fr 370px; gap: 16px; align-items: start; }
+    .case-list-item {
+      padding: 12px; border-radius: 8px; background: #0f172a;
+      border: 1px solid var(--border); margin-bottom: 10px; cursor: pointer;
+    }
+    .case-list-item.active { border-color: var(--primary); background: rgba(59,130,246,0.15); }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 12px; }
+    .kv-box { background: #0f172a; padding: 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.06); }
+    .kv-label { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+    .kv-val { font-weight: 700; font-size: 13px; }
+    .timeline-box { border-left: 2px solid var(--primary); padding-left: 14px; margin-left: 6px; }
+    .tl-node { margin-bottom: 12px; position: relative; font-size: 12px; }
+    .tl-node::before {
+      content: ''; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--primary); position: absolute; left: -20px; top: 4px;
+    }
+    .graph-canvas {
+      background: #090d16; border: 1px dashed var(--border);
+      border-radius: 8px; padding: 14px; margin-top: 10px;
+    }
+    .graph-nodes { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .g-node {
+      background: var(--surface); border: 2px solid var(--danger);
+      padding: 8px 10px; border-radius: 8px; font-size: 11px; text-align: center; flex: 1;
+    }
+    .g-edge { font-size: 11px; color: #fbbf24; font-weight: 700; text-align: center; }
+
+    /* Screen 3: Dashboard & Audit */
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-num { font-size: 26px; font-weight: 800; margin: 6px 0; }
+    .vamp-bar-bg {
+      width: 100%; height: 22px; background: #0f172a; border-radius: 999px;
+      overflow: hidden; position: relative; border: 1px solid var(--border); margin: 10px 0;
+    }
+    .vamp-bar-fill { height: 100%; transition: width 0.3s, background 0.3s; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.5); }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; width: 480px; padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">🛡️</div>
+      <div class="brand-title">
+        <h1>GAME TRUST & DISPUTE HUB — VINAPLAY STUDIO</h1>
+        <p>Interactive BA Wireframe Prototype · Tuân thủ NĐ 147/2024 · Luật BVDLCN 91/2025 · PCI DSS v4.0.1 · Visa VAMP</p>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchScreen('scr-player', this)">1. Cổng Người Chơi (Intake & Tracker)</button>
+      <button class="tab-btn" onclick="switchScreen('scr-workspace', this)">2. Bàn Làm Việc 360° (Case Workspace)</button>
+      <button class="tab-btn" onclick="switchScreen('scr-dashboard', this)">3. Dashboard KPI, VAMP & Audit Log</button>
+    </div>
+
+    <div class="role-switcher">
+      <span>Vai trò RBAC:</span>
+      <select id="rbacRole" onchange="onRoleChange()">
+        <option value="ROLE_CS_AGENT">🎧 CSKH Tier 1/2 (Masked PII)</option>
+        <option value="ROLE_TRUST_SAFETY" selected>🕵️ Trust & Safety (Có quyền Unmask PII)</option>
+        <option value="ROLE_FINANCE">💳 Kế toán Đối soát (Chargeback & VAMP)</option>
+        <option value="ROLE_COMPLIANCE_DPO">⚖️ Pháp chế / DPO (Audit Log)</option>
+        <option value="ROLE_OPS_MANAGER">📊 Quản lý Vận hành (KPI & Rule Config)</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <!-- =====================================================================
+         MÀN HÌNH 1: CỔNG TIẾP NHẬN & TRA CỨU NGƯỜI CHƠI (SCR-01)
+         ===================================================================== -->
+    <section id="scr-player" class="screen active">
+      <div class="grid-2">
+        <!-- Cột trái: Form Gửi Yêu Cầu Thông Minh -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📝 Gửi Yêu Cầu Hỗ Trợ & Khiếu Nại (Smart Intake Form — UC-01)</div>
+            <span class="badge badge-info">Auto-Evidence &lt; 3s</span>
+          </div>
+
+          <div class="form-group">
+            <label>Giả lập Hồ sơ Người chơi đang đăng nhập (Chọn để test quy tắc Nghị định 147/2024):</label>
+            <select id="intakePlayerSelect" class="form-control" onchange="onIntakePlayerChange()">
+              <option value="PLY-1002">PLY-1002 · TieuLongNu_VN (25 tuổi - ADULT · VIP GOLD · SĐT NĐ 147: 098***334)</option>
+              <option value="PLY-1004">PLY-1004 · BeNa_Cute13 (13 tuổi - UNDER_16 · Cần OTP Giám hộ Cha: 0912***789)</option>
+              <option value="PLY-1005">PLY-1005 · DaiGia_DatCang (34 tuổi - ADULT · VIP WHALE · Hải Phòng)</option>
+            </select>
+          </div>
+
+          <!-- Banner bắt buộc OTP Giám hộ cho trẻ em < 16 tuổi (BR-REC-03) -->
+          <div id="guardianOtpBox" class="alert-box alert-warning" style="display:none;">
+            <strong>⚠️ Quy tắc Pháp lý BR-REC-03 (Nghị định 147/2024/NĐ-CP):</strong><br/>
+            Tài khoản <code>PLY-1004</code> thuộc nhóm <strong>Dưới 16 tuổi (13 tuổi)</strong>. Mọi yêu cầu Hoàn tiền hoặc Khôi phục/Đổi SĐT định danh bắt buộc phải có xác thực OTP từ Người giám hộ đã đăng ký: <strong>Phạm Văn H* (Cha) — SĐT: 0912***789</strong>.
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <input type="text" id="guardianOtpInput" class="form-control" placeholder="Nhập mã OTP Giám hộ (Gợi ý: 147202)" style="max-width:240px;" />
+              <button class="btn btn-warning" type="button" onclick="verifyGuardianOtp()">Xác thực OTP Giám hộ</button>
+              <span id="guardianOtpStatus" class="badge badge-danger" style="align-self:center;">Chưa xác thực</span>
+            </div>
+          </div>
+
+          <label style="font-size:12px; font-weight:600; color:#cbd5e1; display:block; margin-bottom:8px;">1. Chọn Phân loại Sự việc:</label>
+          <div class="type-cards">
+            <div class="type-card selected" onclick="selectIntakeType('REFUND', this)">
+              <div style="font-size:20px;">💳</div>
+              <h4>Hoàn tiền & Sự cố Nạp</h4>
+              <p>Lỗi chưa nhận đồ, nạp nhầm gói</p>
+            </div>
+            <div class="type-card" onclick="selectIntakeType('ACCOUNT_RECOVERY', this)">
+              <div style="font-size:20px;">🔐</div>
+              <h4>Khôi phục Tài khoản</h4>
+              <p>Bị hack, quên SĐT/Email gốc</p>
+            </div>
+            <div class="type-card" onclick="selectIntakeType('SCAM_REPORT', this)">
+              <div style="font-size:20px;">🚨</div>
+              <h4>Báo cáo Lừa đảo</h4>
+              <p>Giả mạo Admin, phishing, lừa đồ</p>
+            </div>
+          </div>
+
+          <!-- Các trường động theo loại yêu cầu -->
+          <div id="fields-REFUND">
+            <div class="form-group">
+              <label>2. Chọn Giao dịch Nạp IAP cần khiếu nại (1-Click Transaction Picker — US-02 & BR-INT-01):</label>
+              <select id="intakeTxnSelect" class="form-control">
+                <option value="GPA.3312-4455-6677-88990">GPA.3312-4455-6677-88990 · Gói 2.000 Kim Cương (200.000đ) · Đã giao · Chưa tiêu (CR = 0%)</option>
+                <option value="GPA.3399-1122-3344-55667">GPA.3399-1122-3344-55667 · Gói 10.000 KC Gacha (1.000.000đ) · Đã tiêu thụ 100% (CR = 100%)</option>
+                <option value="GPA.3381-9920-1142-88301">GPA.3381-9920-1142-88301 · Thẻ Tuần Tân Thủ (100.000đ) · Lỗi giao hàng (FAILED)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="fields-ACCOUNT_RECOVERY" style="display:none;">
+            <div class="form-group">
+              <label>2. Số điện thoại định danh gốc đăng ký theo Nghị định 147/2024 (Sẽ băm SHA-256 đối chiếu ngầm):</label>
+              <input type="text" class="form-control" value="0988112334" />
+            </div>
+            <div class="form-group">
+              <label>3. Số CCCD đã xác thực & Dòng máy đăng ký đầu tiên:</label>
+              <input type="text" class="form-control" value="001201009945 · Samsung Galaxy S24" />
+            </div>
+          </div>
+
+          <div id="fields-SCAM_REPORT" style="display:none;">
+            <div class="form-group">
+              <label>2. Tên Nhân vật / ID Kẻ lừa đảo bị tố cáo (Kích hoạt Auto-Quarantine 24h trong &lt; 10s):</label>
+              <input type="text" class="form-control" value="PLY-9991 (Admin_SuKien_GiaMao)" />
+            </div>
+            <div class="alert-box alert-danger">
+              <strong>⚖️ Lưu ý Pháp lý Nghị định 147/2024/NĐ-CP (BR-SCM-04):</strong> Nhà phát hành nghiêm cấm và không làm trung gian bảo hộ giao dịch mua bán tài khoản/vật phẩm ảo bằng tiền thật ngoài luồng, nhưng sẽ khóa vĩnh viễn cụm tài khoản lừa đảo để bảo vệ cộng đồng.
+            </div>
+          </div>
+
+          <!-- Ô mô tả có lọc Luhn 16 số thẻ PCI DSS v4.0.1 -->
+          <div class="form-group">
+            <label>Mô tả sự việc (Tự động lọc & che chuỗi 16 số thẻ ngân hàng theo chuẩn PCI DSS v4.0.1 — BR-CMP-04):</label>
+            <textarea id="intakeDesc" rows="3" class="form-control" oninput="maskPanInput(this)">Tôi nạp gói Kim Cương bằng thẻ Visa 4111222233334444 nhưng muốn xin hoàn tiền.</textarea>
+            <small id="pciAlert" style="color:#34d399; font-size:11px; display:block; margin-top:4px;">
+              🛡️ Bộ lọc PCI DSS v4.0.1 đang bật: Gõ thử 16 chữ số thẻ liên tiếp để xem hệ thống tự động che PAN!
+            </small>
+          </div>
+
+          <!-- Checkbox Consent Luật BVDLCN 91/2025 -->
+          <div class="form-group" style="display:flex; gap:8px; align-items:flex-start; font-size:12px;">
+            <input type="checkbox" id="pdpdConsent" checked style="margin-top:3px;" />
+            <label for="pdpdConsent" style="font-weight:400;">
+              <strong>Đồng thuận Bảo vệ Dữ liệu Cá nhân (BR-CMP-01):</strong> Tôi đồng ý cho VinaPlay Studio thu thập và đối chiếu tự động log thiết bị, lịch sử giao dịch và hồ sơ định danh theo <em>Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15</em> và <em>Nghị định 356/2025/NĐ-CP</em> trong phạm vi giải quyết khiếu nại này.
+            </label>
+          </div>
+
+          <button class="btn" style="width:100%; padding:11px;" onclick="submitPlayerIntake()">
+            🚀 Gửi Yêu Cầu & Kích Hoạt Auto-Evidence Engine (&lt; 3 giây)
+          </button>
+        </div>
+
+        <!-- Cột phải: Thanh Theo Dõi Tiến Độ Ca Thời Gian Thực (Case Tracker) -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📡 Theo Dõi Tiến Độ Xử Lý Ca (Real-time Case Tracker — US-25)</div>
+            <span id="trackerCaseId" class="badge badge-purple">CASE-2026-0002</span>
+          </div>
+
+          <div id="trackerResultBanner" class="alert-box alert-success">
+            <strong>✅ Kết quả từ Rule Engine (Bảng quyết định DT-REF-01):</strong><br/>
+            <span id="trackerSummaryText">Khớp Rule <strong>R3 (AUTO_APPROVE_WITH_ROLLBACK)</strong>: Giao dịch 200.000đ đã giao hàng nhưng chưa tiêu thụ (CR = 0%). Hệ thống đã tự động thu hồi 2.000 Kim Cương và hoàn tiền trong 3.2 giây!</span>
+          </div>
+
+          <div class="stepper" id="trackerStepper">
+            <div class="step-item done">
+              <div>✅</div>
+              <div>
+                <h4 style="font-size:13px;">Bước 1: Tiếp nhận, Kiểm tra Dedup 72h & Che số thẻ PCI DSS</h4>
+                <p style="font-size:11px; color:var(--muted);">Đã ghi nhận Consent Luật BVDLCN 91/2025 · Đã lọc chuỗi PAN thẻ ngân hàng.</p>
+              </div>
+            </div>
+            <div class="step-item done">
+              <div>⚙️</div>
+              <div>
+                <h4 style="font-size:13px;">Bước 2: Auto-Evidence Collector & Khóa tạm túi đồ (2.1 giây)</h4>
+                <p style="font-size:11px; color:var(--muted);">Đã nối Payment Ledger + Game Server Telemetry + KYC NĐ 147. Đã gọi Real-time Inventory Lock.</p>
+              </div>
+            </div>
+            <div class="step-item done">
+              <div>🧠</div>
+              <div>
+                <h4 style="font-size:13px;">Bước 3: Chấm điểm Rule Engine & Đồng bộ Google Play API</h4>
+                <p style="font-size:11px; color:var(--muted);" id="step3Detail">Đánh giá Decision Table DT-REF-01 / DT-REC-01 hoàn tất.</p>
+              </div>
+            </div>
+            <div class="step-item current">
+              <div>🏁</div>
+              <div>
+                <h4 style="font-size:13px;">Bước 4: Kết quả Giải quyết & Ghi vết Immutable Audit Log</h4>
+                <p style="font-size:11px; color:var(--muted);" id="step4Detail">Đã hoàn tất tự động và gửi thông báo In-game Mail + SMS cho người chơi.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÀN HÌNH 2: BÀN LÀM VIỆC QUẢN LÝ CA 360° (SCR-02)
+         ===================================================================== -->
+    <section id="scr-workspace" class="screen">
+      <div class="workspace-grid">
+        <!-- Cột 1: Hàng đợi Ca & SLA Countdown -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📥 Hàng Đợi Ca (SLA Queue)</div>
+            <span class="badge badge-info">4 Ca tiêu biểu</span>
+          </div>
+          <div id="caseQueueList"></div>
+        </div>
+
+        <!-- Cột 2: Hồ sơ Bằng chứng 360° & Đồ thị Liên kết -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="wsCaseTitle">Chi tiết Ca: CASE-2026-0009</div>
+              <p style="font-size:11px; color:var(--muted); margin-top:2px;" id="wsCaseSubtitle">Tự động gom bằng chứng từ 3 hệ thống trong 1.850ms (NFR-01)</p>
+            </div>
+            <span id="wsStatusBadge" class="badge badge-danger">CRITICAL · TRUST & SAFETY</span>
+          </div>
+
+          <!-- Khối A: Hồ sơ KYC Nghị định 147 & Nút Unmask PII 30s -->
+          <div style="margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="font-size:13px; color:#93c5fd;">🔐 1. Hồ sơ Định danh KYC (Nghị định 147/2024) & Bảo vệ PII (Luật BVDLCN 91/2025)</h4>
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:11px;" onclick="openUnmaskModal()">
+                👁️ Giải mã xem PII gốc (30s - Ghi Audit Log)
+              </button>
+            </div>
+            <div class="kv-grid" id="wsKycGrid"></div>
+          </div>
+
+          <!-- Khối B: Dòng thời gian Giao dịch / Telemetry -->
+          <div style="margin-bottom:16px;">
+            <h4 style="font-size:13px; color:#93c5fd; margin-bottom:10px;">⏱️ 2. Dòng thời gian Bằng chứng Tự động (Auto-Evidence Timeline)</h4>
+            <div class="timeline-box" id="wsTimeline"></div>
+          </div>
+
+          <!-- Khối C: Đồ thị Liên kết Tài khoản Lừa đảo (Account Link Graph) -->
+          <div id="wsGraphSection">
+            <h4 style="font-size:13px; color:#f87171; margin-bottom:6px;">🕸️ 3. Đồ thị Liên kết Tài khoản 2 Bậc (2-Hop Account Link Graph — BR-SCM-02)</h4>
+            <div class="graph-canvas" id="wsGraphCanvas"></div>
+          </div>
+        </div>
+
+        <!-- Cột 3: Rule Engine Copilot & Quyết định -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧠 Rule Engine Copilot</div>
+            <span class="badge badge-purple">DMN Hit=FIRST</span>
+          </div>
+          <div id="wsRuleBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÀN HÌNH 3: DASHBOARD KPI, ĐỒNG HỒ VISA VAMP & AUDIT LOG (SCR-03)
+         ===================================================================== -->
+    <section id="scr-dashboard" class="screen">
+      <!-- 4 Thẻ KPI Chiến lược -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div style="font-size:12px; color:var(--muted);">MTTR Hoàn tiền & Khôi phục (BO-01)</div>
+          <div class="kpi-num" style="color:#34d399;">4.2 Giờ</div>
+          <div style="font-size:11px; color:var(--muted);">Giảm 94% so với AS-IS (72h) · 66% ca Auto &lt; 5 phút</div>
+        </div>
+        <div class="kpi-card">
+          <div style="font-size:12px; color:var(--muted);">Tỷ lệ Thắng Chargeback (BO-02)</div>
+          <div class="kpi-num" style="color:#60a5fa;">68.4%</div>
+          <div style="font-size:11px; color:var(--muted);">Tăng từ 18% AS-IS nhờ Google Play Review Refund API</div>
+        </div>
+        <div class="kpi-card">
+          <div style="font-size:12px; color:var(--muted);">Khôi phục Đúng Chủ Gốc (BO-03)</div>
+          <div class="kpi-num" style="color:#c4b5fd;">97.2%</div>
+          <div style="font-size:11px; color:var(--muted);">Đã chặn 19 vụ "Chủ cũ bán nick rồi báo mất đòi lại"</div>
+        </div>
+        <div class="kpi-card">
+          <div style="font-size:12px; color:var(--muted);">Tuân thủ Pháp lý & Bảo mật (BO-05)</div>
+          <div class="kpi-num" style="color:#fbbf24;">100%</div>
+          <div style="font-size:11px; color:var(--muted);">NĐ 147 (&lt;16t OTP) · Luật BVDLCN 91/2025 · 0 Full PAN</div>
+        </div>
+      </div>
+
+      <!-- Đồng hồ Giám sát Visa VAMP Ratio (BR-SLA-03) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📊 Đồng Hồ Giám Sát Ngưỡng Visa VAMP Khu Vực APAC (Ngưỡng phạt 1,50% từ 01/04/2026 — BR-SLA-03)</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px;" onclick="setVampSimulation(0.62)">🟢 Bình thường (0.62%)</button>
+            <button class="btn btn-warning" style="padding:5px 10px; font-size:11px;" onclick="setVampSimulation(0.86)">🟡 Mô phỏng Cảnh báo Vàng (0.86%)</button>
+            <button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="setVampSimulation(1.12)">🔴 Mô phỏng Cảnh báo Đỏ (1.12%)</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+          <span id="vampFormulaText">Công thức VAMP = [TC40 Fraud (42) + TC15 Disputes (32)] / 12.000 Settled Visa CNP Txns = 0.62%</span>
+          <span id="vampZoneBadge" class="badge badge-success">VÙNG XANH AN TOÀN (&lt; 0.80%)</span>
+        </div>
+
+        <div class="vamp-bar-bg">
+          <div id="vampBarFill" class="vamp-bar-fill" style="width:41.3%; background:var(--success);"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
+          <span>0.00%</span>
+          <span style="color:#34d399;">Mục tiêu: &lt; 0.65%</span>
+          <span style="color:#fbbf24;">⚠️ Cảnh báo Vàng: 0.80% (Bật Proactive Refund)</span>
+          <span style="color:#f87171;">🚨 Cảnh báo Đỏ: 1.00% (Bật bắt buộc 3DS2)</span>
+          <span style="color:#ef4444; font-weight:700;">⛔ Trần Phạt Visa APAC: 1.50%</span>
+        </div>
+        <div id="vampActionAlert" class="alert-box alert-success" style="margin-top:12px; margin-bottom:0;">
+          ✅ <strong>Trạng thái Hệ thống:</strong> Tỷ lệ VAMP đang ở mức an toàn (0.62%). Tự động kháng cáo các ca Chargeback có bằng chứng tiêu thụ vật phẩm.
+        </div>
+      </div>
+
+      <!-- Bảng Nhật ký Kiểm toán Bất biến (Immutable Audit Log - Luật BVDLCN 91/2025) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔒 Nhật Ký Kiểm Toán Bất Biến (Immutable Audit Log — Luật BVDLCN 91/2025 & NĐ 356/2025 — UC-08)</div>
+          <span class="badge badge-success">✅ Hash Chain SHA-256 Verified (REVOKE UPDATE/DELETE)</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Audit ID</th>
+              <th>Thời gian</th>
+              <th>Actor & Vai trò</th>
+              <th>Mã Ca</th>
+              <th>Hành động (Action Type)</th>
+              <th>Lý do / Chi tiết Nghiệp vụ</th>
+              <th>Chuỗi Băm SHA-256 (Hash Chain)</th>
+            </tr>
+          </thead>
+          <tbody id="auditLogTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL GIẢI MÃ XEM PII GỐC TRONG 30 GIÂY (BR-CMP-03) -->
+  <div id="unmaskModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="font-size:15px; margin-bottom:8px;">👁️ Yêu Cầu Giải Mã Dữ Liệu Cá Nhân (Just-in-Time Unmasking)</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">
+        Theo <strong>Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15</strong> và <strong>Nghị định 356/2025/NĐ-CP</strong>, thao tác xem Họ tên, SĐT và CCCD đầy đủ sẽ được ghi cố định vào bảng <code>audit_logs</code> và tự động che lại sau 30 giây.
+      </p>
+      <div class="form-group">
+        <label>Chọn Mã Lý do Nghiệp vụ (Reason Code):</label>
+        <select id="unmaskReasonCode" class="form-control">
+          <option value="RMT_RECALL_INVESTIGATION">RMT_RECALL_INVESTIGATION — Điều tra nghi vấn chủ cũ bán nick rồi báo mất đòi lại</option>
+          <option value="GUARDIAN_PHONE_CALL_VERIFY">GUARDIAN_PHONE_CALL_VERIFY — Gọi điện xác minh Người giám hộ (&lt; 16 tuổi NĐ 147)</option>
+          <option value="LAW_ENFORCEMENT_REQUEST">LAW_ENFORCEMENT_REQUEST — Trích xuất hồ sơ lừa đảo theo yêu cầu Cơ quan Công an</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Ghi chú giải trình kiểm toán:</label>
+        <input type="text" id="unmaskNote" class="form-control" value="Cần đối chất SĐT gốc ca nghi vấn bán tài khoản RMT rồi đòi lại" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn btn-outline" onclick="closeUnmaskModal()">Hủy bỏ</button>
+        <button class="btn btn-danger" onclick="confirmUnmaskPii()">Xác nhận & Ghi Audit Log</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // DỮ LIỆU GIẢ LẬP 4 CA TIÊU BIỂU KHỚP 100% VỚI MOCK CSV & BUSINESS RULES
+    const CASES_DATA = {
+      "CASE-2026-0009": {
+        id: "CASE-2026-0009",
+        type: "ACCOUNT_RECOVERY",
+        typeBadge: "🔐 Khôi phục TK",
+        priority: "CRITICAL",
+        slaText: "⏳ Còn 04h:12p",
+        player: "PLY-2005 (BanNick_RoiBaoMat)",
+        game: "Thần Kiếm Mobile (VIP GOLD)",
+        maskedKyc: {
+          fullName: "Ngô Văn C*",
+          phone: "038***887",
+          cccd: "079200****99",
+          ageGroup: "ADULT (26 tuổi)",
+          badges: "✅ SĐT NĐ 147: Khớp 100% · ✅ CCCD: Khớp 100% · ⚠️ Vị trí mới: Đà Nẵng (Gốc: TP.HCM)"
+        },
+        unmaskedKyc: {
+          fullName: "Ngô Văn Cường (ĐÃ GIẢI MÃ 30s)",
+          phone: "0389445887 (ĐÃ GIẢI MÃ 30s)",
+          cccd: "079200014599 (ĐÃ GIẢI MÃ 30s)",
+          ageGroup: "ADULT (Sinh: 14/03/2000)",
+          badges: "🔓 Đang hiển thị PII gốc có ghi vết Audit Log!"
+        },
+        timeline: [
+          "19/11/2026 20:10 — Thiết bị gốc (DEV-ROG-PHONE-09 tại TP.HCM) mở xem toàn bộ kho đồ nhưng không đánh trận nào (SIG-RMT-2: +15đ).",
+          "19/11/2026 20:45 — Đổi SĐT liên kết thành công bằng chính mã OTP gửi về máy chủ cũ, không có log đăng nhập sai mật khẩu (SIG-RMT-1: +35đ).",
+          "21/11/2026 15:00 — Thiết bị mới tại Đà Nẵng đăng nhập chơi bình thường và nạp thêm gói 1.500.000đ qua Ví MoMo (SIG-RMT-3: +30đ).",
+          "26/11/2026 09:00 — Chủ cũ dùng CCCD và SĐT gốc gửi đơn báo 'Em bị hack tài khoản, xin lấy lại nick'!"
+        ],
+        showGraph: false,
+        ruleDecision: "RC3: FLAG_RMT_RECALL_TO_TS (Cảnh báo Bán nick đòi lại!)",
+        scoresHtml: `
+          <div class="alert-box alert-danger">
+            <strong>🚨 BẮT BÀI GIAN LẬN RMT RECALL (Bảng quyết định DT-REC-01 · Rule RC3):</strong><br/>
+            • <strong>Điểm Chủ sở hữu gốc (S_own): 95/100</strong> (Khớp giấy tờ gốc)<br/>
+            • <strong>Điểm Bất thường Mua bán (S_rmt): 82/100</strong> (Vượt ngưỡng &ge; 60!)<br/>
+            👉 <em>Kết luận:</em> Chủ cũ chủ động bán tài khoản 7 ngày trước, đợi người mua nạp thêm 1.500.000đ rồi dùng giấy tờ gốc báo mất để cướp lại nick!
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">🔒 Nút "Trả tài khoản" đã bị Hệ thống KHÓA đối với CSKH Tier 1/2 để chống trả nhầm nick.</p>
+          <button class="btn btn-danger" style="width:100%; margin-bottom:8px;" onclick="executeCaseAction('CASE-2026-0009', 'SANCTION_RMT_RECALL')">
+            ⛔ Từ chối trả nick & Khóa vi phạm Mua bán RMT (NĐ 147)
+          </button>
+        `
+      },
+      "CASE-2026-0004": {
+        id: "CASE-2026-0004",
+        type: "CHARGEBACK",
+        typeBadge: "💳 Visa Chargeback TC15",
+        priority: "CRITICAL",
+        slaText: "⏳ Còn 11h:30p (Hạn NH)",
+        player: "PLY-1001 (KiemThanh_99)",
+        game: "Thần Kiếm Mobile (VIP WHALE)",
+        maskedKyc: {
+          fullName: "Nguyễn Minh Q*",
+          phone: "090***112",
+          cccd: "079098****12 · Thẻ: 4111-XXXX-XXXX-4242",
+          ageGroup: "ADULT (28 tuổi)",
+          badges: "✅ PCI DSS v4.0.1: Chỉ lưu Masked PAN 4 số cuối · ✅ Thiết bị nạp khớp 100% máy gốc"
+        },
+        unmaskedKyc: {
+          fullName: "Nguyễn Minh Quân",
+          phone: "0903884112",
+          cccd: "079098002312 · Thẻ: 4111-XXXX-XXXX-4242 (Full PAN không bao giờ lưu!)",
+          ageGroup: "ADULT (28 tuổi)",
+          badges: "🛡️ Ngay cả khi Unmask PII, số thẻ đầy đủ vẫn không tồn tại trong DB theo chuẩn PCI DSS v4.0.1!"
+        },
+        timeline: [
+          "20/11/2026 19:45:02 — Thanh toán thành công 2.000.000đ (Mã VPAY-20261120-88219A) trên thiết bị quen thuộc DEV-IOS-15PRO-01.",
+          "20/11/2026 19:45:05 — Game Server giao đủ 20.000 Kim Cương vào túi đồ (delivery_status = DELIVERED).",
+          "20/11/2026 20:12:40 — Nhân vật quay Vòng quay Thần Binh tiêu thụ 17.000/20.000 KC (consumption_ratio = 85.0%).",
+          "26/11/2026 08:30:00 — Nhận Webhook tranh chấp Visa TC15 -> Hệ thống tự động khóa 3.000 KC còn lại (BR-REF-01) và đóng gói Evidence Pack."
+        ],
+        showGraph: false,
+        ruleDecision: "BR-REF-05: AUTO_BUILD_REPRESENTMENT_PACK",
+        scoresHtml: `
+          <div class="alert-box alert-warning">
+            <strong>📦 Gói Bằng Chứng Kháng Cáo (Representment Evidence Pack) đã sẵn sàng 100%:</strong><br/>
+            • Trạng thái giao hàng: <code>DELIVERED</code> (sau 3 giây)<br/>
+            • Tỷ lệ tiêu thụ (CR): <code>85.0% (PARTIALLY_CONSUMED)</code><br/>
+            • Lịch sử thiết bị: Đã có 14 giao dịch nạp thành công trước đó trên cùng <code>DEV-IOS-15PRO-01</code>.
+          </div>
+          <button class="btn btn-success" style="width:100%; margin-bottom:8px;" onclick="executeCaseAction('CASE-2026-0004', 'SUBMIT_REPRESENTMENT_PACK')">
+            📤 Xuất & Nộp Gói Kháng Cáo lên Cổng Ngân Hàng / Google Play API
+          </button>
+        `
+      },
+      "CASE-2026-0010": {
+        id: "CASE-2026-0010",
+        type: "SCAM_REPORT",
+        typeBadge: "🚨 Lừa đảo Cụm Mule",
+        priority: "CRITICAL",
+        slaText: "🔒 Đã Auto-Quarantine (<8s)",
+        player: "Nạn nhân: PLY-1005 -> Tố cáo: PLY-9991",
+        game: "Thần Kiếm Mobile",
+        maskedKyc: {
+          fullName: "Nghi phạm: Lý Văn L* (Clone 1)",
+          phone: "056***001",
+          cccd: "066204****01",
+          ageGroup: "ADULT (Đắk Lắk)",
+          badges: "🚨 Trùng Device Fingerprint DEV-EMU-LD666 với 3 tài khoản khác trong cụm!"
+        },
+        unmaskedKyc: {
+          fullName: "Lý Văn Long (Cụm Scammer Đắk Lắk)",
+          phone: "0567112001",
+          cccd: "066204008801",
+          ageGroup: "ADULT (Sinh: 10/01/2004)",
+          badges: "🔓 Đã giải mã phục vụ trích xuất hồ sơ Pháp chế / Công an (ACT-15)"
+        },
+        timeline: [
+          "26/11/2026 14:00:00 — PLY-9991 đặt tên giả mạo Admin sự kiện, lừa lấy Kiếm Thần +15 và 50.000 KC của nạn nhân PLY-1005.",
+          "26/11/2026 14:05:10 — PLY-9991 chuyển đồ qua Mule 1 (PLY-9992) và Mule 2 (PLY-9993) rồi gom về Kho chứa Vault (PLY-9999).",
+          "26/11/2026 14:12:08 — Nạn nhân thứ 2 gửi báo cáo -> Quy tắc BR-SCM-01 kích hoạt AUTO-QUARANTINE 24H trong 8 giây, đóng băng toàn bộ 85.000 KC tại Acc Kho chứa trước khi kịp tẩu tán!"
+        ],
+        showGraph: true,
+        ruleDecision: "BR-SCM-03: CLUSTER_BAN_AND_ASSET_RESTORATION",
+        scoresHtml: `
+          <div class="alert-box alert-danger">
+            <strong>🕸️ Phát hiện Đường dây Lừa đảo 4 Tài khoản (2-Hop Link Graph):</strong><br/>
+            • Acc đi lừa (Lure): <code>PLY-9991</code><br/>
+            • Acc trung gian (Mules): <code>PLY-9992</code>, <code>PLY-9993</code><br/>
+            • Acc kho chứa (Vault): <code>PLY-9999</code> (Đang giữ tang vật bị đóng băng)
+          </div>
+          <button class="btn btn-danger" style="width:100%; margin-bottom:8px;" onclick="executeCaseAction('CASE-2026-0010', 'CLUSTER_BAN_AND_CLAWBACK')">
+            🔨 Khóa Vĩnh Viễn Cụm 4 Tài Khoản & Hoàn Trả Vật Phẩm Cho Nạn Nhân
+          </button>
+        `
+      },
+      "CASE-2026-0006": {
+        id: "CASE-2026-0006",
+        type: "REFUND",
+        typeBadge: "👨‍👩‍👧 Trẻ em <16t (NĐ 147)",
+        priority: "HIGH",
+        slaText: "⏳ Còn 06h:45p",
+        player: "PLY-1004 (BeNa_Cute13 - 13 tuổi)",
+        game: "Nông Trại Vui Vẻ",
+        maskedKyc: {
+          fullName: "Phạm Bảo A* (13 tuổi - UNDER_16)",
+          phone: "Giám hộ: Phạm Văn H* (0912***789)",
+          cccd: "Trẻ em <16 tuổi theo Nghị định 147/2024",
+          ageGroup: "UNDER_16 (Sinh: 15/05/2013)",
+          badges: "✅ Đã xác thực OTP Người giám hộ (Cha: Phạm Văn H*) theo BR-REC-03"
+        },
+        unmaskedKyc: {
+          fullName: "Trẻ em: Phạm Bảo An · Cha giám hộ: Phạm Văn Hùng",
+          phone: "SĐT Cha giám hộ: 0912334789",
+          cccd: "Định danh Giám hộ đã xác thực NĐ 147",
+          ageGroup: "UNDER_16 (13 tuổi)",
+          badges: "🔓 Đã giải mã để gọi điện xác nhận với Phụ huynh"
+        },
+        timeline: [
+          "25/11/2026 16:30 — Tài khoản 13 tuổi nạp gói 500.000đ trên iPad của bố và đã tiêu 70% vật phẩm.",
+          "26/11/2026 10:00 — Phụ huynh gửi yêu cầu hỗ trợ hoàn tiền lần đầu và đã nhập đúng mã OTP Giám hộ gửi về số 0912***789."
+        ],
+        showGraph: false,
+        ruleDecision: "R6: ESCALATE_FINANCE_GUARDIAN (Hỗ trợ Giám hộ lần đầu)",
+        scoresHtml: `
+          <div class="alert-box alert-warning">
+            <strong>👨‍👩‍👧 Quy tắc R6 (Ngoại lệ Người giám hộ trẻ em &lt; 16 tuổi lần đầu):</strong><br/>
+            Đã có xác thực OTP của Cha giám hộ theo Nghị định 147/2024. Cho phép Kế toán duyệt hoàn tiền thiện chí 1 lần duy nhất kèm thu hồi vật phẩm và khóa tính năng nạp IAP của tài khoản trẻ em.
+          </div>
+          <button class="btn btn-success" style="width:100%;" onclick="executeCaseAction('CASE-2026-0006', 'APPROVE_GUARDIAN_REFUND')">
+            ✅ Duyệt Hoàn Tiền Giám Hộ & Khóa Nạp Tài Khoản Trẻ Em
+          </button>
+        `
+      }
+    };
+
+    let currentCaseId = "CASE-2026-0009";
+    let isPiiUnmasked = false;
+    let currentIntakeType = "REFUND";
+    let guardianVerifiedIntake = false;
+
+    const AUDIT_LOGS = [
+      { id: "AUD-9004", time: "26/11/2026 14:12:08", actor: "SYSTEM (Rule Engine)", caseId: "CASE-2026-0010", action: "AUTO_QUARANTINE_24H", reason: "BR-SCM-01: Khóa giao dịch <10s đối với nghi phạm PLY-9991", hash: "8f9a2b...c41e" },
+      { id: "AUD-9003", time: "26/11/2026 10:15:03", actor: "SYSTEM (API Connector)", caseId: "CASE-2026-0003", action: "SYNC_GOOGLE_PLAY_REFUND_API", reason: "BR-REF-03: Đẩy consumptionState=FULLY_CONSUMED cho GPA.3399...", hash: "3d7c11...90a2" },
+      { id: "AUD-9002", time: "26/11/2026 09:20:11", actor: "STF-TS-01 (ROLE_TRUST_SAFETY)", caseId: "CASE-2026-0009", action: "FLAG_RMT_RECALL", reason: "DT-REC-01 (RC3): Chặn CSKH trả nick vì S_rmt=82 (Bán nick đòi lại)", hash: "7a1e55...b819" },
+      { id: "AUD-9001", time: "26/11/2026 08:05:02", actor: "SYSTEM (Auto-Refund)", caseId: "CASE-2026-0002", action: "ATOMIC_ROLLBACK_AND_REFUND", reason: "DT-REF-01 (R3): Thu hồi 2.000 KC & Hoàn 200.000đ tự động", hash: "1c4f09...e221" }
+    ];
+
+    function switchScreen(screenId, btn) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    // Màn hình 1: Kiểm tra người chơi < 16 tuổi & lọc Luhn 16 số thẻ PAN
+    function onIntakePlayerChange() {
+      const val = document.getElementById('intakePlayerSelect').value;
+      const box = document.getElementById('guardianOtpBox');
+      if (val === 'PLY-1004') {
+        box.style.display = 'block';
+        guardianVerifiedIntake = false;
+        document.getElementById('guardianOtpStatus').className = 'badge badge-danger';
+        document.getElementById('guardianOtpStatus').innerText = 'Chưa xác thực OTP';
+      } else {
+        box.style.display = 'none';
+        guardianVerifiedIntake = true;
+      }
+    }
+
+    function verifyGuardianOtp() {
+      const code = document.getElementById('guardianOtpInput').value.trim();
+      if (code.length >= 4) {
+        guardianVerifiedIntake = true;
+        const st = document.getElementById('guardianOtpStatus');
+        st.className = 'badge badge-success';
+        st.innerText = '✅ Đã xác thực OTP Giám hộ (NĐ 147)';
+      } else {
+        alert('Vui lòng nhập mã OTP 6 số gửi về SĐT Người giám hộ (ví dụ: 147202)!');
+      }
+    }
+
+    function selectIntakeType(type, cardEl) {
+      currentIntakeType = type;
+      document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+      cardEl.classList.add('selected');
+      ['REFUND', 'ACCOUNT_RECOVERY', 'SCAM_REPORT'].forEach(t => {
+        document.getElementById('fields-' + t).style.display = (t === type) ? 'block' : 'none';
+      });
+    }
+
+    function maskPanInput(textarea) {
+      const panRegex = /\b(?:\d[ -]*?){13,19}\b/g;
+      if (panRegex.test(textarea.value)) {
+        textarea.value = textarea.value.replace(panRegex, '[REDACTED-CARD-PCI-DSS]');
+        const alertEl = document.getElementById('pciAlert');
+        alertEl.style.color = '#fbbf24';
+        alertEl.innerText = '🔒 Chuẩn PCI DSS v4.0.1 (BR-CMP-04): Đã tự động phát hiện và che dãy 16 số thẻ ngân hàng trước khi gửi lên Server!';
+      }
+    }
+
+    function submitPlayerIntake() {
+      const playerVal = document.getElementById('intakePlayerSelect').value;
+      if (playerVal === 'PLY-1004' && !guardianVerifiedIntake) {
+        alert('⛔ Chặn theo Nghị định 147/2024/NĐ-CP (BR-REC-03): Tài khoản dưới 16 tuổi bắt buộc phải xác thực mã OTP của Người giám hộ trước khi gửi yêu cầu!');
+        return;
+      }
+      if (!document.getElementById('pdpdConsent').checked) {
+        alert('⛔ Vui lòng tích chọn đồng thuận xử lý dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15 (BR-CMP-01)!');
+        return;
+      }
+      maskPanInput(document.getElementById('intakeDesc'));
+
+      const banner = document.getElementById('trackerResultBanner');
+      const summary = document.getElementById('trackerSummaryText');
+      const txn = document.getElementById('intakeTxnSelect').value;
+
+      if (currentIntakeType === 'REFUND' && txn.includes('3399')) {
+        banner.className = 'alert-box alert-danger';
+        summary.innerHTML = 'Khớp Rule <strong>R5 (AUTO_REJECT_CONSUMED)</strong>: Đơn hàng sau 03/08/2026 đã giao đồ (DELIVERED) và đã quay Gacha tiêu thụ 100% (CR = 100%). Hệ thống tự động từ chối hoàn tiền và đồng bộ <code>consumptionState = FULLY_CONSUMED</code> sang <strong>Google Play Review Refund API</strong>!';
+      } else if (currentIntakeType === 'SCAM_REPORT') {
+        banner.className = 'alert-box alert-warning';
+        summary.innerHTML = 'Khớp Rule <strong>BR-SCM-01 (AUTO_QUARANTINE_24H)</strong>: Đã tự động khóa giao dịch chuyển đồ của nghi phạm <code>PLY-9991</code> trong 6.4 giây và dựng Đồ thị Liên kết 4 tài khoản cho đội Trust & Safety!';
+      } else {
+        banner.className = 'alert-box alert-success';
+        summary.innerHTML = 'Khớp Rule <strong>R1/R3 (AUTO_APPROVE)</strong>: Đã khóa túi đồ, thu hồi vật phẩm nguyên tử (Atomic Rollback) và duyệt hoàn tiền tự động trong 2.8 giây!';
+      }
+
+      addAuditLog('PLAYER (' + playerVal + ')', 'CASE-2026-NEW', 'CREATE_CASE_' + currentIntakeType, 'Consent Luật BVDLCN 91/2025 = TRUE · Auto-Evidence < 3s');
+    }
+
+    // Màn hình 2: Render Hàng đợi & Chi tiết Ca 360°
+    function renderCaseQueue() {
+      const container = document.getElementById('caseQueueList');
+      container.innerHTML = '';
+      Object.values(CASES_DATA).forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'case-list-item' + (c.id === currentCaseId ? ' active' : '');
+        div.onclick = () => { currentCaseId = c.id; isPiiUnmasked = false; renderCaseQueue(); renderCaseDetail(); };
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <strong style="font-size:13px;">${c.id}</strong>
+            <span class="badge ${c.priority === 'CRITICAL' ? 'badge-danger' : 'badge-warning'}">${c.slaText}</span>
+          </div>
+          <div style="font-size:12px; margin-bottom:4px;">${c.typeBadge} · <strong>${c.player}</strong></div>
+          <div style="font-size:11px; color:var(--muted);">Rule: <code>${c.ruleDecision}</code></div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderCaseDetail() {
+      const c = CASES_DATA[currentCaseId];
+      document.getElementById('wsCaseTitle').innerText = `${c.id} — ${c.player} (${c.game})`;
+      const kyc = isPiiUnmasked ? c.unmaskedKyc : c.maskedKyc;
+
+      document.getElementById('wsKycGrid').innerHTML = `
+        <div class="kv-box"><div class="kv-label">Họ tên định danh NĐ 147</div><div class="kv-val">${kyc.fullName}</div></div>
+        <div class="kv-box"><div class="kv-label">Số điện thoại xác thực</div><div class="kv-val">${kyc.phone}</div></div>
+        <div class="kv-box"><div class="kv-label">Số CCCD & Thẻ Thanh toán (PCI DSS)</div><div class="kv-val">${kyc.cccd}</div></div>
+        <div class="kv-box"><div class="kv-label">Nhóm tuổi (Nghị định 147/2024)</div><div class="kv-val">${kyc.ageGroup}</div></div>
+        <div class="kv-box" style="grid-column: span 2; background:rgba(16,185,129,0.1); border-color:#059669;">
+          <div class="kv-label">Kết quả Đối chiếu Tự động ở Backend (Không cần lộ PII trần)</div>
+          <div class="kv-val" style="color:#34d399; font-size:12px;">${kyc.badges}</div>
+        </div>
+      `;
+
+      document.getElementById('wsTimeline').innerHTML = c.timeline.map(t => `<div class="tl-node">${t}</div>`).join('');
+
+      const graphSec = document.getElementById('wsGraphSection');
+      if (c.showGraph) {
+        graphSec.style.display = 'block';
+        document.getElementById('wsGraphCanvas').innerHTML = `
+          <div class="graph-nodes">
+            <div class="g-node"><strong>👤 PLY-1005</strong><br/>Nạn nhân VIP<br/><span class="badge badge-info">Bị lừa Kiếm +15</span></div>
+            <div class="g-edge">──[Trade Lừa đảo]──►</div>
+            <div class="g-node"><strong>🎭 PLY-9991</strong><br/>Acc Đi Lừa (Lure)<br/><span class="badge badge-danger">🔒 QUARANTINED</span></div>
+            <div class="g-edge">──[Chung Device DEV-EMU-LD666]──►</div>
+            <div class="g-node"><strong>🔄 PLY-9992 & 9993</strong><br/>2 Acc Trung Gian (Mules)<br/><span class="badge badge-warning">🔒 QUARANTINED</span></div>
+            <div class="g-edge">──[Chuyển 98% đồ]──►</div>
+            <div class="g-node"><strong>🏦 PLY-9999</strong><br/>Acc Kho Chứa (Vault)<br/><span class="badge badge-danger">Giữ 85.000 KC đóng băng</span></div>
+          </div>
+        `;
+      } else {
+        graphSec.style.display = 'none';
+      }
+
+      document.getElementById('wsRuleBox').innerHTML = c.scoresHtml;
+    }
+
+    function openUnmaskModal() {
+      const role = document.getElementById('rbacRole').value;
+      if (role === 'ROLE_CS_AGENT' || role === 'ROLE_FINANCE' || role === 'ROLE_OPS_MANAGER') {
+        alert('⛔ Chặn Phân quyền RBAC (BR-CMP-03): Vai trò ' + role + ' chỉ được xem Huy hiệu khớp KYC (Masked PII), không có quyền giải mã PII gốc theo Luật BVDLCN 91/2025! Hãy chuyển sang vai trò Trust & Safety hoặc Pháp chế/DPO ở góc trên bên phải.');
+        return;
+      }
+      document.getElementById('unmaskModal').classList.add('open');
+    }
+
+    function closeUnmaskModal() {
+      document.getElementById('unmaskModal').classList.remove('open');
+    }
+
+    function confirmUnmaskPii() {
+      const role = document.getElementById('rbacRole').value;
+      const reason = document.getElementById('unmaskReasonCode').value;
+      const note = document.getElementById('unmaskNote').value;
+      isPiiUnmasked = true;
+      closeUnmaskModal();
+      renderCaseDetail();
+      addAuditLog(role, currentCaseId, 'UNMASK_PII_30S', reason + ' — ' + note);
+      setTimeout(() => { isPiiUnmasked = false; renderCaseDetail(); }, 30000);
+    }
+
+    function executeCaseAction(caseId, actionCode) {
+      const role = document.getElementById('rbacRole').value;
+      addAuditLog(role, caseId, actionCode, 'Thực thi khuyến nghị của Rule Engine thành công');
+      alert('✅ Đã thực thi hành động [' + actionCode + '] cho ca ' + caseId + ' và ghi vào bảng Immutable Audit Log (Tab số 3)!');
+    }
+
+    // Màn hình 3: Mô phỏng Visa VAMP & Audit Log
+    function setVampSimulation(ratio) {
+      const fill = document.getElementById('vampBarFill');
+      const badge = document.getElementById('vampZoneBadge');
+      const alertBox = document.getElementById('vampActionAlert');
+      const formula = document.getElementById('vampFormulaText');
+      const pctWidth = Math.min((ratio / 1.5) * 100, 100).toFixed(1);
+      fill.style.width = pctWidth + '%';
+
+      if (ratio < 0.8) {
+        fill.style.background = 'var(--success)';
+        badge.className = 'badge badge-success';
+        badge.innerText = 'VÙNG XANH AN TOÀN (< 0.80%)';
+        formula.innerText = `Công thức VAMP = [TC40 Fraud (42) + TC15 Disputes (32)] / 12.000 Settled Visa CNP Txns = ${ratio}%`;
+        alertBox.className = 'alert-box alert-success';
+        alertBox.innerHTML = '✅ <strong>Trạng thái Hệ thống:</strong> Tỷ lệ VAMP đang ở mức an toàn (0.62%). Tự động kháng cáo các ca Chargeback có bằng chứng tiêu thụ vật phẩm.';
+      } else if (ratio < 1.0) {
+        fill.style.background = 'var(--warning)';
+        badge.className = 'badge badge-warning';
+        badge.innerText = '⚠️ CẢNH BÁO VÀNG (0.80% - 0.99%)';
+        formula.innerText = `Công thức VAMP = [TC40 Fraud (58) + TC15 Disputes (45)] / 12.000 Settled Visa CNP Txns = ${ratio}%`;
+        alertBox.className = 'alert-box alert-warning';
+        alertBox.innerHTML = '⚠️ <strong>Kích hoạt Quy tắc BR-SLA-03 (Mức Vàng):</strong> Đã tự động bật chế độ <strong>Proactive Refund (Hoàn tiền chủ động)</strong> cho các khiếu nại thẻ Visa &le; 500.000đ để ngăn biến thành mã tranh chấp TC15!';
+      } else {
+        fill.style.background = 'var(--danger)';
+        badge.className = 'badge badge-danger';
+        badge.innerText = '🚨 CẢNH BÁO ĐỎ (>= 1.00% - Sát trần Visa 1.50%)';
+        formula.innerText = `Công thức VAMP = [TC40 Fraud (79) + TC15 Disputes (55)] / 12.000 Settled Visa CNP Txns = ${ratio}%`;
+        alertBox.className = 'alert-box alert-danger';
+        alertBox.innerHTML = '🚨 <strong>Kích hoạt Quy tắc Khẩn cấp BR-SLA-03 (Mức Đỏ):</strong> Đã tự động bắt buộc xác thực <strong>3D Secure 2.0 (3DS2)</strong> cho 100% giao dịch thẻ Webshop và giới hạn tối đa 2 lần nạp/ngày với tài khoản mới!';
+      }
+    }
+
+    function addAuditLog(actor, caseId, action, reason) {
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      const randomHash = Math.random().toString(16).substring(2, 8) + '...' + Math.random().toString(16).substring(2, 6);
+      AUDIT_LOGS.unshift({
+        id: 'AUD-' + (9000 + AUDIT_LOGS.length + 1),
+        time: now,
+        actor: actor,
+        caseId: caseId,
+        action: action,
+        reason: reason,
+        hash: randomHash
+      });
+      renderAuditLogs();
+    }
+
+    function renderAuditLogs() {
+      const tbody = document.getElementById('auditLogTableBody');
+      tbody.innerHTML = AUDIT_LOGS.map(l => `
+        <tr>
+          <td><strong>${l.id}</strong></td>
+          <td>${l.time}</td>
+          <td><span class="badge badge-info">${l.actor}</span></td>
+          <td><code>${l.caseId}</code></td>
+          <td><span class="badge ${l.action.includes('UNMASK') || l.action.includes('BAN') ? 'badge-danger' : 'badge-success'}">${l.action}</span></td>
+          <td>${l.reason}</td>
+          <td><code>sha256:${l.hash}</code></td>
+        </tr>
+      `).join('');
+    }
+
+    function onRoleChange() {
+      isPiiUnmasked = false;
+      renderCaseDetail();
+    }
+
+    // Khởi tạo giao diện
+    renderCaseQueue();
+    renderCaseDetail();
+    renderAuditLogs();
+  </script>
+</body>
+</html>
