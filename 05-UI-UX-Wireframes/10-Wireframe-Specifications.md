@@ -3,7 +3,7 @@
 > **Mã tài liệu**: `BA-GTDH-10`  
 > **Phiên bản**: `1.0`  
 > **Giai đoạn BABOK**: Requirements Analysis and Design Definition (Interface Analysis & Prototype Design)  
-> **Nguyên mẫu Tương tác (Interactive HTML Prototype)**: [interactive-prototype.html](file:///d:/Project/Trust%20&%20Dispute%20Hub/05-UI-UX-Wireframes/interactive-prototype.html)  
+> **Nguyên mẫu Tương tác (Interactive HTML Prototype)**: [interactive-prototype.html](./interactive-prototype.html)  
 > **Mục đích**: Đặc tả luồng điều hướng màn hình (Screen Navigation Flow), bố cục giao diện, quy tắc kiểm tra trường dữ liệu (Field Validation Rules) và cơ chế phân quyền hiển thị dữ liệu nhạy cảm (`PII Masking & Unmasking Audit`) cho **3 màn hình trọng tâm** của hệ thống.
 
 ---
